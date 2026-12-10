@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="ka" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniPath AI — NAEC გამოცდებისთვის მზადების პლატფორმა</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Georgian & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Georgian"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* 3D პერსპექტივა და Tilt ეფექტი */
+        .perspective-wrap {
+            perspective: 1200px;
+        }
+        .tilt-card {
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+            will-change: transform;
+        }
+        .tilt-layer {
+            transform: translateZ(18px);
+        }
+
+        /* ანიმაციური ვიდეოს მსუბუქი მოძრაობები */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .anim-float {
+            animation: gentleFloat 3.6s ease-in-out infinite;
+        }
+
+        @keyframes pulseRing {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+        .anim-pulse-ring {
+            animation: pulseRing 2.4s ease-in-out infinite;
+        }
+
+        /* Canvas სრულფასოვანი რეზოლუციისთვის */
+        #hero-3d-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-600 selection:text-white">
+
+    <!-- ზედა ნავიგაცია -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <a href="#" class="flex items-center gap-2.5 shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-800 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
+                    U
+                </div>
+                <span class="font-extrabold text-lg tracking-tight text-slate-900">
+                    UniPath <span class="text-brand-600">AI</span>
+                </span>
+            </a>
+
+            <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600">
+                <a href="#explainer-video" class="hover:text-brand-600 transition-colors">1-წთ ვიდეო</a>
+                <a href="#simulator" class="hover:text-brand-600 transition-colors">სიმულატორი</a>
+                <a href="#diagnostic-test" class="hover:text-brand-600 transition-colors text-brand-600">NAEC ტესტი</a>
+                <a href="#naec-archive" class="hover:text-brand-600 transition-colors">NAEC არქივი</a>
+                <a href="#register" class="hover:text-brand-600 transition-colors">რეგისტრაცია</a>
+            </nav>
+
+            <a href="#diagnostic-test" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-all shrink-0">
+                დაიწყე ტესტი
+            </a>
+        </div>
+    </header>
+
+    <!-- 1. HERO სექცია 3D Canvas ქსელითა და 3D ბარათით -->
+    <section class="relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white py-14 sm:py-20 lg:py-24">
+        <!-- 3D ინტერაქტიული ტილო (Canvas) -->
+        <div class="absolute inset-0 z-0 pointer-events-none">
+            <canvas id="hero-3d-canvas"></canvas>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+                <!-- მარცხენა ტექსტური ბლოკი -->
+                <div class="lg:col-span-7 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs sm:text-sm font-semibold mb-5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        მე-10, მე-11 და მე-12 კლასებისთვის • NAEC სტანდარტი • 100% უფასო
+                    </div>
+
+                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight mb-5">
+                        შენ ირჩევ მომავალ პროფესიას, ხოლო <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-emerald-300 to-cyan-300">AI გეუბნება, რა ისწავლო</span> ეროვნული გამოცდებისთვის
+                    </h1>
+
+                    <p class="text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed mb-7 max-w-2xl mx-auto lg:mx-0">
+                        აღარ დაკარგო დრო ზედაპირულ მომზადებაში. აირჩიე სასურველი ფაკულტეტი, გაიარე <strong>NAEC-ის 6-კითხვიანი ღრმა დიაგნოსტიკა</strong>, ნახე 1-წუთიანი ანიმაციური ახსნა და ივარჯიშე რეალურ საგამოცდო დავალებებზე.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
+                        <a href="#diagnostic-test" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl text-sm sm:text-base font-extrabold text-slate-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 shadow-lg transition-all">
+                            <span>გაიარე NAEC ღრმა ტესტი</span>
+                            <span>→</span>
+                        </a>
+                        <a href="#explainer-video" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl text-sm sm:text-base font-bold text-white bg-white/10 hover:bg-white/15 border border-white/20 transition-all">
+                            <span>▶</span>
+                            <span>1-წუთიანი ანიმაციური ვიდეო</span>
+                        </a>
+                    </div>
+
+                    <div class="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-300 font-medium">
+                        <span>✓ საგნების ზუსტი განსაზღვრა</span>
+                        <span>✓ სუსტი თემების დიაგნოსტიკა</span>
+                        <span>✓ რეგულარული შეხსენებები</span>
+                    </div>
+                </div>
+
+                <!-- მარჯვენა 3D Tilt პროგრესის ბარათი -->
+                <div class="lg:col-span-5 perspective-wrap">
+                    <div id="hero-tilt-card" class="tilt-card bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-2xl">
+                        <div class="tilt-layer">
+                            <div class="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-white/15">
+                                <div>
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">სანიმუშო პროფილი</p>
+                                    <h2 class="text-base sm:text-lg font-extrabold text-white mt-0.5">საერთაშორისო ურთიერთობები</h2>
+                                    <p class="text-xs text-emerald-300 font-semibold">თავისუფალი უნივერსიტეტი</p>
+                                </div>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">
+                                    NAEC გეგმა
+                                </span>
+                            </div>
+
+                            <div class="space-y-4 mb-5">
+                                <div>
+                                    <div class="flex justify-between text-xs sm:text-sm font-semibold mb-1">
+                                        <span class="text-slate-200">ისტორია (წყაროების ანალიზი)</span>
+                                        <span class="text-emerald-300">78%</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                                        <div class="h-full bg-emerald-400 rounded-full" style="width: 78%"></div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-xs sm:text-sm font-semibold mb-1">
+                                        <span class="text-slate-200">ინგლისური ენა (B2 Reading)</span>
+                                        <span class="text-amber-300">64%</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                                        <div class="h-full bg-amber-400 rounded-full" style="width: 64%"></div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-xs sm:text-sm font-semibold mb-1">
+                                        <span class="text-slate-200">ქართული (რედაქტირება და ესე)</span>
+                                        <span class="text-rose-300">46% • სუსტი თემა</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                                        <div class="h-full bg-rose-400 rounded-full" style="width: 46%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-950/75 rounded-2xl p-3.5 border border-white/10 text-xs sm:text-sm text-slate-200">
+                                <span class="font-bold text-indigo-300">AI რჩევა:</span> პლეონაზმებისა და არგუმენტების სტრუქტურაზე დაუთმე კვირაში 3 მოკლე სესია.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. 1-წუთიანი ანიმაციური ახსნითი ვიდეო პლეერი (60 წამი) -->
+    <section id="explainer-video" class="py-16 sm:py-24 bg-slate-900 text-white border-b border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-10">
+                <span class="inline-block text-xs font-bold uppercase tracking-wider text-indigo-300 bg-indigo-500/20 border border-indigo-400/30 px-3.5 py-1 rounded-full">
+                    60-წამიანი ანიმაციური ვიდეო
+                </span>
+                <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold mt-3 mb-3">
+                    1 წუთში გაიგებ, როგორ მუშაობს სისტემა
+                </h2>
+                <p class="text-sm sm:text-base text-slate-400">
+                    ანიმაციური ახსნა 4 სცენად: პრობლემა, მიზნის დასახვა, NAEC ღრმა დიაგნოსტიკა და რეგულარული პროგრესი.
+                </p>
+            </div>
+
+            <div class="bg-slate-950 rounded-3xl border border-slate-800 shadow-2xl overflow-hidden">
+                <!-- ანიმაციური სცენის ეკრანი -->
+                <div class="relative min-h-[340px] sm:min-h-[390px] p-6 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-indigo-950/90 via-slate-900 to-slate-950">
+                    <!-- ზედა სტატუსის ზოლი -->
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span id="explainer-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 anim-pulse-ring"></span>
+                            <span id="explainer-scene-label" class="text-xs sm:text-sm font-bold text-indigo-300">
+                                სცენა 1/4 • პრობლემა (00:00–00:15)
+                            </span>
+                        </div>
+                        <span id="explainer-time-label" class="px-3 py-1 rounded-full bg-white/10 text-xs sm:text-sm font-mono font-bold text-slate-200">
+                            00:00 / 01:00
+                        </span>
+                    </div>
+
+                    <!-- ცენტრალური ანიმაციური SVG & ვიზუალური კონტენტი -->
+                    <div id="explainer-visual-box" class="my-6 flex flex-col items-center justify-center text-center min-h-[165px]">
+                        <!-- ივსება JS-ით -->
+                    </div>
+
+                    <!-- ქვედა სუბტიტრების ზოლი -->
+                    <div class="max-w-2xl mx-auto w-full bg-black/65 backdrop-blur-md border border-white/10 rounded-2xl px-4 py-3.5 text-center">
+                        <p id="explainer-subtitle" class="text-xs sm:text-sm md:text-base font-medium text-white leading-relaxed">
+                            ბევრ მოსწავლეს არ აქვს მკაფიო გეგმა, ვერ ხედავს სუსტ თემებს NAEC-ის საგნებში და ხშირად გადადებს მეცადინეობას.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- პლეერის კონტროლები -->
+                <div class="bg-slate-900 px-5 sm:px-8 py-4 border-t border-slate-800">
+                    <!-- დასაკლიკებელი Timeline ზოლი -->
+                    <div id="explainer-scrubber" role="slider" aria-label="ვიდეოს დროის შკალა" tabindex="0" class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden cursor-pointer mb-4">
+                        <div id="explainer-progress-bar" class="h-full bg-gradient-to-r from-brand-500 via-indigo-400 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <button id="explainer-play-btn" type="button" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold transition-colors flex items-center gap-2">
+                                <span id="explainer-play-icon">▶</span>
+                                <span id="explainer-play-text">დაწყება</span>
+                            </button>
+                            <button id="explainer-restart-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition-colors">
+                                ↻ თავიდან
+                            </button>
+                            <button id="explainer-sound-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition-colors">
+                                <span id="explainer-sound-icon">🔇</span>
+                                <span id="explainer-sound-text">ხმა გამორთულია</span>
+                            </button>
+                        </div>
+
+                        <!-- 4 სცენაზე სწრაფი გადასვლის ღილაკები -->
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" data-explainer-seek="0" class="explainer-scene-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white transition-colors">
+                                00s პრობლემა
+                            </button>
+                            <button type="button" data-explainer-seek="15" class="explainer-scene-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors">
+                                15s საგნები
+                            </button>
+                            <button type="button" data-explainer-seek="30" class="explainer-scene-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors">
+                                30s NAEC ტესტი
+                            </button>
+                            <button type="button" data-explainer-seek="45" class="explainer-scene-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors">
+                                45s გეგმა
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. პროფესია -> უნივერსიტეტი -> ფაკულტეტი სიმულატორი -->
+    <section id="simulator" class="py-16 sm:py-24 bg-white border-b border-slate-200/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <span class="inline-block text-xs font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-3.5 py-1 rounded-full">
+                    ინტერაქტიული სიმულატორი
+                </span>
+                <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mt-3 mb-3">
+                    პროფესია → უნივერსიტეტი → საგნების გეგმა
+                </h2>
+                <p class="text-sm sm:text-base text-slate-600">
+                    აირჩიე კლასი, მიმართულება, უნივერსიტეტი და შეხსენებების სიხშირე — სისტემა მომენტალურად აჩვენებს საჭირო საგნებს, სუსტ თემას და შეხსენების ნიმუშს.
+                </p>
+            </div>
+
+            <div class="bg-slate-50 rounded-3xl p-5 sm:p-8 border border-slate-200/80 shadow-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <!-- კლასი -->
+                    <div>
+                        <label for="sim-grade" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                            1. კლასი
+                        </label>
+                        <select id="sim-grade" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none">
+                            <option value="10">მე-10 კლასი</option>
+                            <option value="11" selected>მე-11 კლასი</option>
+                            <option value="12">მე-12 კლასი</option>
+                        </select>
+                    </div>
+
+                    <!-- პროფესია / ფაკულტეტი -->
+                    <div>
+                        <label for="sim-profession" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                            2. პროფესია / ფაკულტეტი
+                        </label>
+                        <select id="sim-profession" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none">
+                            <option value="ir" selected>საერთაშორისო ურთიერთობები</option>
+                            <option value="business">ბიზნესის ადმინისტრირება</option>
+                            <option value="cs">კომპიუტერული მეცნიერებები</option>
+                            <option value="law">სამართალი</option>
+                            <option value="undecided">ჯერ არ ამირჩევია / ვეძებ</option>
+                        </select>
+                    </div>
+
+                    <!-- უნივერსიტეტი -->
+                    <div>
+                        <label for="sim-university" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                            3. უნივერსიტეტი
+                        </label>
+                        <select id="sim-university" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none">
+                            <option value="freeuni" selected>თავისუფალი უნივერსიტეტი</option>
+                            <option value="tsu">თსუ</option>
+                            <option value="iliauni">ილიაუნი</option>
+                            <option value="btu">BTU</option>
+                            <option value="cu">კავკასიის უნივერსიტეტი</option>
+                        </select>
+                    </div>
+
+                    <!-- შეხსენებების სიხშირე -->
+                    <div>
+                        <label for="sim-cadence" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                            4. ვარჯიშის სიხშირე
+                        </label>
+                        <select id="sim-cadence" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none">
+                            <option value="ყოველდღე" selected>ყოველდღე</option>
+                            <option value="კვირაში 3-ჯერ">კვირაში 3-ჯერ</option>
+                            <option value="კვირაში ერთხელ">კვირაში ერთხელ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- დინამიური სიმულაციის შედეგი -->
+                <div id="sim-output" class="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200/90 shadow-sm">
+                    <!-- ივსება JS-ით -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. NAEC ღრმა სადიაგნოსტიკო ტესტი და ქულების დათვლა -->
+    <section id="diagnostic-test" class="py-16 sm:py-24 bg-slate-50 border-b border-slate-200/80">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-10">
+                <span class="inline-block text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3.5 py-1 rounded-full">
+                    NAEC სტანდარტის ღრმა დიაგნოსტიკა
+                </span>
+                <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mt-3 mb-3">
+                    6-კითხვიანი საგამოცდო დიაგნოსტიკური ტესტი
+                </h2>
+                <p class="text-sm sm:text-base text-slate-600">
+                    ტექსტის გააზრება, სტილისტური რედაქტირება, B2 ინგლისურის დასკვნები, ისტორიული წყარო ან მათემატიკური ამოცანები — ავტომატური შეფასებითა და შეცდომების ახსნით.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 sm:p-9 border border-slate-200/80 shadow-lg">
+                <!-- ეკრანი 1: პროფილის არჩევა -->
+                <div id="test-setup-view">
+                    <p class="text-sm font-bold text-slate-800 mb-4">აირჩიე საგამოცდო პროფილი (თითოეულში 6 სიღრმისეული NAEC კითხვაა):</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-7">
+                        <label class="cursor-pointer block">
+                            <input type="radio" name="naec-track" value="humanities" class="peer sr-only" checked>
+                            <div class="h-full rounded-2xl border-2 border-slate-200 p-5 peer-checked:border-brand-600 peer-checked:bg-brand-50/60 transition-all">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-brand-700">ჰუმანიტარული პროფილი</span>
+                                    <span class="text-xs font-bold text-slate-500">6 კითხვა</span>
+                                </div>
+                                <h3 class="font-extrabold text-slate-900 text-base mb-1">ქართული • ინგლისური • ისტორია</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    ტექსტის გააზრება, რედაქტირება (პლეონაზმი), ინგლისური B2 ინფერენსი/ლექსიკა და ისტორიული წყაროს ანალიზი.
+                                </p>
+                            </div>
+                        </label>
+
+                        <label class="cursor-pointer block">
+                            <input type="radio" name="naec-track" value="stem" class="peer sr-only">
+                            <div class="h-full rounded-2xl border-2 border-slate-200 p-5 peer-checked:border-brand-600 peer-checked:bg-brand-50/60 transition-all">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-brand-700">ტექნიკური / ბიზნეს პროფილი</span>
+                                    <span class="text-xs font-bold text-slate-500">6 კითხვა</span>
+                                </div>
+                                <h3 class="font-extrabold text-slate-900 text-base mb-1">ქართული • ინგლისური • მათემატიკა</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    ტექსტის გააზრება, რედაქტირება, ინგლისური B2 და ორსაფეხურიანი მათემატიკური ამოცანები (ფუნქცია, პროცენტი, გეომეტრია).
+                                </p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button id="test-start-btn" type="button" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm sm:text-base shadow-md transition-all">
+                        დაიწყე NAEC ღრმა ტესტი →
+                    </button>
+                </div>
+
+                <!-- ეკრანი 2: კითხვების გავლა -->
+                <div id="test-play-view" class="hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span id="test-subject-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-brand-100 text-brand-700"></span>
+                        <span id="test-counter-label" class="text-xs sm:text-sm font-bold text-slate-500"></span>
+                    </div>
+
+                    <!-- კითხვებზე სწრაფი გადასვლის ბურთულები -->
+                    <div id="test-question-pills" class="flex items-center gap-1.5 flex-wrap mb-4"></div>
+
+                    <!-- პროგრესის ზოლი -->
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-6">
+                        <div id="test-progress-bar" class="h-full bg-brand-600 transition-all duration-300" style="width: 16%"></div>
+                    </div>
+
+                    <p id="test-topic-label" class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2"></p>
+
+                    <div id="test-passage-box" class="hidden bg-indigo-50/80 border-l-4 border-brand-600 rounded-r-2xl p-4 mb-4 text-xs sm:text-sm text-slate-700 leading-relaxed"></div>
+
+                    <h3 id="test-question-title" class="text-base sm:text-xl font-extrabold text-slate-900 leading-snug mb-5"></h3>
+
+                    <div id="test-options-list" class="space-y-3 mb-7"></div>
+
+                    <div class="flex items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                        <button id="test-prev-btn" type="button" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                            ← წინა
+                        </button>
+                        <button id="test-next-btn" type="button" class="px-6 py-3 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                            შემდეგი →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ეკრანი 3: შედეგები და შეცდომების ანალიზი -->
+                <div id="test-result-view" class="hidden">
+                    <!-- ივსება JS-ით -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. NAEC წარსული გამოცდების არქივი და სწრაფი ვარჯიში -->
+    <section id="naec-archive" class="py-16 sm:py-24 bg-white border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+                <div class="max-w-2xl">
+                    <span class="inline-block text-xs font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-3.5 py-1 rounded-full">
+                        NAEC დავალებების ბანკი
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mt-3 mb-2">
+                        ეროვნული გამოცდების ტესტების კრებული
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-600">
+                        გაფილტრე საგნის მიხედვით და გახსენი ინტერაქტიული სავარჯიშო ბარათი, რათა შეამოწმო პასუხი და ნახო ამოხსნის ლოგიკა.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" data-archive-filter="all" class="archive-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white transition-colors">
+                        ყველა
+                    </button>
+                    <button type="button" data-archive-filter="ქართული" class="archive-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                        ქართული
+                    </button>
+                    <button type="button" data-archive-filter="ინგლისური" class="archive-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                        ინგლისური
+                    </button>
+                    <button type="button" data-archive-filter="ისტორია" class="archive-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                        ისტორია
+                    </button>
+                    <button type="button" data-archive-filter="მათემატიკა" class="archive-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                        მათემატიკა
+                    </button>
+                </div>
+            </div>
+
+            <div id="archive-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- ივსება JS-ით -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. რეგისტრაციის ფორმა (უფასო ადრეული წვდომა) -->
+    <section id="register" class="py-16 sm:py-24 bg-gradient-to-b from-slate-50 to-indigo-50/70">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/80 shadow-xl">
+                <div id="reg-header" class="text-center mb-8">
+                    <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-3">
+                        100% უფასო წვდომა • მე-10, მე-11 და მე-12 კლასები
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+                        შექმენი შენი სასწავლო პროფილი
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-600">
+                        შეავსე მონაცემები და მიიღე შენი სასწავლო გეგმის შეჯამება ერთი დაწკაპუნებით დასაკოპირებლად.
+                    </p>
+                </div>
+
+                <form id="registration-form" class="space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="reg-name" class="block text-sm font-bold text-slate-700 mb-1.5">სახელი *</label>
+                            <input id="reg-name" type="text" required placeholder="მაგ: გიორგი" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none">
+                        </div>
+
+                        <div>
+                            <label for="reg-grade" class="block text-sm font-bold text-slate-700 mb-1.5">კლასი *</label>
+                            <select id="reg-grade" required class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none">
+                                <option value="მე-10 კლასი">მე-10 კლასი</option>
+                                <option value="მე-11 კლასი" selected>მე-11 კლასი</option>
+                                <option value="მე-12 კლასი">მე-12 კლასი</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="reg-track" class="block text-sm font-bold text-slate-700 mb-1.5">სასურველი პროფესია / ფაკულტეტი</label>
+                        <input id="reg-track" type="text" placeholder="მაგ: საერთაშორისო ურთიერთობები — თავისუფალი, ან „ჯერ არ ამირჩევია“" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">შეხსენებებისა და ვარჯიშის სიხშირე *</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reg-frequency" value="ყოველდღე" class="peer sr-only" checked>
+                                <div class="rounded-xl border border-slate-300 p-3 text-center text-sm font-bold text-slate-700 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-700 transition-all">
+                                    ყოველდღე
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reg-frequency" value="კვირაში 3-ჯერ" class="peer sr-only">
+                                <div class="rounded-xl border border-slate-300 p-3 text-center text-sm font-bold text-slate-700 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-700 transition-all">
+                                    კვირაში 3-ჯერ
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reg-frequency" value="კვირაში ერთხელ" class="peer sr-only">
+                                <div class="rounded-xl border border-slate-300 p-3 text-center text-sm font-bold text-slate-700 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-700 transition-all">
+                                    კვირაში ერთხელ
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- მიბმული NAEC ტესტის შედეგი -->
+                    <div id="reg-attached-badge" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs sm:text-sm text-emerald-900">
+                        <span class="font-extrabold">✓ NAEC დიაგნოსტიკის შედეგი მიმაგრებულია:</span>
+                        <span id="reg-attached-text" class="font-medium ml-1"></span>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm sm:text-base shadow-md transition-all">
+                        შექმენი სასწავლო შეჯამება
+                    </button>
+                </form>
+
+                <!-- დადასტურების ბარათი -->
+                <div id="reg-success-card" class="hidden text-center py-2">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 font-extrabold text-2xl flex items-center justify-center mx-auto mb-4">
+                        ✓
+                    </div>
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">
+                        შენი პროფილი მზადაა, <span id="reg-success-name" class="text-brand-600"></span>!
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mb-5">
+                        დააკოპირე შეჯამება ან შეცვალე მონაცემები ნებისმიერ დროს.
+                    </p>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 text-left mb-5">
+                        <pre id="reg-summary-output" class="text-xs sm:text-sm text-slate-800 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button id="reg-copy-btn" type="button" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition-colors">
+                            📋 შეჯამების კოპირება
+                        </button>
+                        <button id="reg-edit-btn" type="button" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-colors">
+                            რედაქტირება
+                        </button>
+                    </div>
+                    <p id="reg-copy-status" class="hidden text-xs font-bold text-emerald-700 mt-3">
+                        ✓ შეჯამება დაკოპირდა!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ფუტერი -->
+    <footer class="bg-slate-950 text-slate-400 py-8 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 font-bold text-white">
+                <span class="w-7 h-7 rounded-lg bg-brand-600 flex items-center justify-center text-xs font-extrabold">U</span>
+                <span>UniPath AI</span>
+            </div>
+            <p>NAEC გამოცდებისთვის მზადების პლატფორმა • მე-10–მე-12 კლასები</p>
+            <a href="#register" class="font-bold text-emerald-400 hover:text-emerald-300">რეგისტრაცია →</a>
+        </div>
+    </footer>
+
+    <!-- NAEC ინტერაქტიული სავარჯიშო მოდალი -->
+    <div id="archive-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-task-title">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-4 pb-4 mb-4 border-b border-slate-100">
+                <div>
+                    <span id="modal-task-meta" class="text-xs font-extrabold uppercase tracking-wider text-brand-600"></span>
+                    <h3 id="modal-task-title" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1"></h3>
+                </div>
+                <button id="modal-close-btn" type="button" aria-label="დახურვა" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0">
+                    ✕
+                </button>
+            </div>
+
+            <div id="modal-task-prompt" class="text-xs sm:text-sm text-slate-700 bg-slate-50 rounded-2xl p-4 mb-4 leading-relaxed"></div>
+
+            <div id="modal-task-options" class="space-y-2.5 mb-5"></div>
+
+            <div id="modal-task-explanation" class="hidden rounded-2xl p-4 bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed mb-5"></div>
+
+            <div class="flex justify-end">
+                <button id="modal-done-btn" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold">
+                    დახურვა
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- სრული, დამოუკიდებელი Inline JavaScript -->
+    <script>
+        (function () {
+            "use strict";
+
+            // =========================================================================
+            // 1. 3D CANVAS ქსელი HERO სექციაში (მაუსზე რეაგირებით, გარე ბიბლიოთეკის გარეშე)
+            // =========================================================================
+            function initHeroCanvas3D() {
+                const canvas = document.getElementById("hero-3d-canvas");
+                if (!canvas) return;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) return;
+
+                let width = 0;
+                let height = 0;
+                let pointerX = 0;
+                let pointerY = 0;
+                let targetRotX = 0;
+                let targetRotY = 0;
+
+                const nodes = [];
+                const nodeCount = 46;
+                const fov = 420;
+
+                function resizeCanvas() {
+                    const parent = canvas.parentElement;
+                    if (!parent) return;
+                    const rect = parent.getBoundingClientRect();
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    width = Math.max(1, Math.floor(rect.width));
+                    height = Math.max(1, Math.floor(rect.height));
+                    canvas.width = Math.floor(width * dpr);
+                    canvas.height = Math.floor(height * dpr);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                }
+
+                for (let i = 0; i < nodeCount; i++) {
+                    nodes.push({
+                        x: (Math.random() - 0.5) * 520,
+                        y: (Math.random() - 0.5) * 340,
+                        z: (Math.random() - 0.5) * 380,
+                        vx: (Math.random() - 0.5) * 0.35,
+                        vy: (Math.random() - 0.5) * 0.35,
+                        vz: (Math.random() - 0.5) * 0.35,
+                        accent: i % 4 === 0
+                    });
+                }
+
+                window.addEventListener("mousemove", function (e) {
+                    pointerX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+                    pointerY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+                });
+
+                window.addEventListener("resize", resizeCanvas);
+                resizeCanvas();
+
+                let angleY = 0;
+                let angleX = 0;
+
+                function renderFrame() {
+                    ctx.clearRect(0, 0, width, height);
+
+                    targetRotY = pointerX * 0.45;
+                    targetRotX = -pointerY * 0.35;
+                    angleY += 0.0025 + (targetRotY - angleY) * 0.04;
+                    angleX += (targetRotX - angleX) * 0.04;
+
+                    const cosY = Math.cos(angleY);
+                    const sinY = Math.sin(angleY);
+                    const cosX = Math.cos(angleX);
+                    const sinX = Math.sin(angleX);
+
+                    const cx = width * 0.65;
+                    const cy = height * 0.5;
+                    const projected = [];
+
+                    for (let i = 0; i < nodes.length; i++) {
+                        const n = nodes[i];
+                        n.x += n.vx;
+                        n.y += n.vy;
+                        n.z += n.vz;
+
+                        if (n.x > 280 || n.x < -280) n.vx *= -1;
+                        if (n.y > 200 || n.y < -200) n.vy *= -1;
+                        if (n.z > 220 || n.z < -220) n.vz *= -1;
+
+                        const x1 = n.x * cosY - n.z * sinY;
+                        const z1 = n.z * cosY + n.x * sinY;
+                        const y2 = n.y * cosX - z1 * sinX;
+                        const z2 = z1 * cosX + n.y * sinX;
+
+                        const scale = fov / Math.max(80, fov + z2);
+                        projected.push({
+                            sx: cx + x1 * scale,
+                            sy: cy + y2 * scale,
+                            scale: scale,
+                            accent: n.accent
+                        });
+                    }
+
+                    // კავშირების ხაზები ახლო კვანძებს შორის
+                    for (let i = 0; i < projected.length; i++) {
+                        for (let j = i + 1; j < projected.length; j++) {
+                            const dx = projected[i].sx - projected[j].sx;
+                            const dy = projected[i].sy - projected[j].sy;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            if (dist < 105) {
+                                const alpha = (1 - dist / 105) * 0.24;
+                                ctx.strokeStyle = `rgba(129, 140, 248, ${alpha.toFixed(3)})`;
+                                ctx.lineWidth = 1;
+                                ctx.beginPath();
+                                ctx.moveTo(projected[i].sx, projected[i].sy);
+                                ctx.lineTo(projected[j].sx, projected[j].sy);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+
+                    // 3D წერტილები
+                    for (let i = 0; i < projected.length; i++) {
+                        const p = projected[i];
+                        const r = Math.max(1.5, 3 * p.scale);
+                        ctx.fillStyle = p.accent ? "rgba(52, 211, 153, 0.78)" : "rgba(165, 180, 252, 0.7)";
+                        ctx.beginPath();
+                        ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    window.requestAnimationFrame(renderFrame);
+                }
+
+                window.requestAnimationFrame(renderFrame);
+            }
+
+            // 3D Tilt ეფექტი Hero ბარათზე
+            function initHeroTilt() {
+                const card = document.getElementById("hero-tilt-card");
+                if (!card) return;
+
+                card.addEventListener("mousemove", function (e) {
+                    const rect = card.getBoundingClientRect();
+                    const relX = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+                    const relY = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+                    const rotY = relX * 14;
+                    const rotX = -relY * 14;
+                    card.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+                });
+
+                card.addEventListener("mouseleave", function () {
+                    card.style.transform = "rotateX(0deg) rotateY(0deg)";
+                });
+            }
+
+            // =========================================================================
+            // 2. 60-წამიანი ანიმაციური ახსნითი ვიდეო პლეერი
+            // =========================================================================
+            function initExplainerPlayer() {
+                const totalDuration = 60;
+                let elapsed = 0;
+                let isPlaying = false;
+                let soundEnabled = false;
+                let timerId = null;
+                let audioCtx = null;
+
+                const scenes = [
+                    {
+                        start: 0,
+                        end: 15,
+                        label: "სცენა 1/4 • პრობლემა (00:00–00:15)",
+                        subtitle: "ბევრ მოსწავლეს არ აქვს მკაფიო გეგმა, ვერ ხედავს სუსტ თემებს NAEC-ის საგნებში და ხშირად გადადებს მეცადინეობას.",
+                        toneFreq: 392,
+                        html: `
+                            <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-xl w-full anim-float">
+                                <div class="bg-rose-500/15 border border-rose-400/35 rounded-2xl p-4">
+                                    <div class="text-2xl sm:text-3xl font-extrabold text-rose-300 mb-1">?</div>
+                                    <p class="text-xs sm:text-sm font-bold text-rose-100">გაურკვეველი საგნები</p>
+                                </div>
+                                <div class="bg-amber-500/15 border border-amber-400/35 rounded-2xl p-4">
+                                    <div class="text-2xl sm:text-3xl font-extrabold text-amber-300 mb-1">!</div>
+                                    <p class="text-xs sm:text-sm font-bold text-amber-100">უგეგმო მომზადება</p>
+                                </div>
+                                <div class="bg-indigo-500/15 border border-indigo-400/35 rounded-2xl p-4">
+                                    <div class="text-2xl sm:text-3xl font-extrabold text-indigo-300 mb-1">↓</div>
+                                    <p class="text-xs sm:text-sm font-bold text-indigo-100">სუსტი თემების დაკარგვა</p>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        start: 15,
+                        end: 30,
+                        label: "სცენა 2/4 • პროფესია → საგნები (00:15–00:30)",
+                        subtitle: "ირჩევ სასურველ პროფესიასა და უნივერსიტეტს — AI მომენტალურად განსაზღვრავს NAEC-ის საჭირო საგნებს და პრიორიტეტებს.",
+                        toneFreq: 440,
+                        html: `
+                            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-2xl w-full">
+                                <div class="px-4 py-3 rounded-2xl bg-brand-600/35 border border-brand-400/60 text-xs sm:text-sm font-extrabold text-white">
+                                    პროფესია / ფაკულტეტი
+                                </div>
+                                <span class="text-emerald-400 font-extrabold text-lg">→</span>
+                                <div class="px-4 py-3 rounded-2xl bg-indigo-600/35 border border-indigo-400/60 text-xs sm:text-sm font-extrabold text-white">
+                                    NAEC საგნების სია
+                                </div>
+                                <span class="text-emerald-400 font-extrabold text-lg">→</span>
+                                <div class="px-4 py-3 rounded-2xl bg-emerald-500/25 border border-emerald-400/60 text-xs sm:text-sm font-extrabold text-emerald-200">
+                                    პირადი სასწავლო გეგმა
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        start: 30,
+                        end: 45,
+                        label: "სცენა 3/4 • NAEC ღრმა დიაგნოსტიკა (00:30–00:45)",
+                        subtitle: "ღრმა ტესტი აფასებს შენს ცოდნას რეალური ფორმატის დავალებებით, პოულობს სუსტ თემებს და გიხსნის თითოეულ შეცდომას.",
+                        toneFreq: 523.25,
+                        html: `
+                            <div class="bg-white/10 border border-white/15 rounded-2xl p-5 max-w-md w-full text-left space-y-3">
+                                <div class="flex justify-between text-xs font-bold">
+                                    <span class="text-slate-200">NAEC დიაგნოსტიკის ანალიზი</span>
+                                    <span class="text-emerald-300">სუსტი თემა ნაპოვნია</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-400 rounded-full w-3/4"></div>
+                                </div>
+                                <p class="text-xs text-indigo-200">
+                                    AI ამახვილებს ყურადღებას იმ კონკრეტულ თემაზე, სადაც ყველაზე მეტი ქულა იკარგება.
+                                </p>
+                            </div>
+                        `
+                    },
+                    {
+                        start: 45,
+                        end: 60,
+                        label: "სცენა 4/4 • რეგულარული პროგრესი (00:45–01:00)",
+                        subtitle: "შენთვის მორგებული სიხშირით (ყოველდღე, კვირაში 3-ჯერ ან კვირაში 1-ხელ) მიდიხარ მიზნამდე თავდაჯერებულად.",
+                        toneFreq: 587.33,
+                        html: `
+                            <div class="bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-400/40 rounded-3xl p-6 max-w-md w-full anim-float">
+                                <p class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">მუდმივი ზრდა</p>
+                                <p class="text-xl sm:text-2xl font-extrabold text-white">მზადყოფნა NAEC-ისთვის</p>
+                                <p class="text-xs sm:text-sm text-emerald-100 mt-1">სტაბილური ვარჯიში • მკაფიო ფოკუსი</p>
+                            </div>
+                        `
+                    }
+                ];
+
+                const sceneLabel = document.getElementById("explainer-scene-label");
+                const timeLabel = document.getElementById("explainer-time-label");
+                const visualBox = document.getElementById("explainer-visual-box");
+                const subtitleBox = document.getElementById("explainer-subtitle");
+                const progressBar = document.getElementById("explainer-progress-bar");
+                const scrubber = document.getElementById("explainer-scrubber");
+                const playBtn = document.getElementById("explainer-play-btn");
+                const playIcon = document.getElementById("explainer-play-icon");
+                const playText = document.getElementById("explainer-play-text");
+                const restartBtn = document.getElementById("explainer-restart-btn");
+                const soundBtn = document.getElementById("explainer-sound-btn");
+                const soundIcon = document.getElementById("explainer-sound-icon");
+                const soundText = document.getElementById("explainer-sound-text");
+                const sceneButtons = document.querySelectorAll(".explainer-scene-btn");
+
+                let lastSceneIdx = -1;
+
+                function playGentleTone(freq) {
+                    if (!soundEnabled) return;
+                    try {
+                        if (!audioCtx) {
+                            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                            if (!AudioContextClass) return;
+                            audioCtx = new AudioContextClass();
+                        }
+                        if (audioCtx.state === "suspended") {
+                            audioCtx.resume();
+                        }
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = "sine";
+                        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.035, audioCtx.currentTime + 0.04);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 0.36);
+                    } catch (_err) {
+                        // აუდიოს შეზღუდვის შემთხვევაში ვიზუალური ანიმაცია უწყვეტად მუშაობს
+                    }
+                }
+
+                function formatClock(sec) {
+                    const clamped = Math.max(0, Math.min(totalDuration, Math.floor(sec)));
+                    const m = String(Math.floor(clamped / 60)).padStart(2, "0");
+                    const s = String(clamped % 60).padStart(2, "0");
+                    return `${m}:${s}`;
+                }
+
+                function syncPlayerUI() {
+                    if (timeLabel) {
+                        timeLabel.textContent = `${formatClock(elapsed)} / 01:00`;
+                    }
+                    if (progressBar) {
+                        const pct = Math.min(100, Math.max(0, (elapsed / totalDuration) * 100));
+                        progressBar.style.width = `${pct}%`;
+                    }
+
+                    let idx = scenes.findIndex((sc) => elapsed >= sc.start && elapsed < sc.end);
+                    if (idx === -1) idx = scenes.length - 1;
+
+                    const activeScene = scenes[idx];
+                    if (sceneLabel) sceneLabel.textContent = activeScene.label;
+                    if (subtitleBox) subtitleBox.textContent = activeScene.subtitle;
+
+                    if (idx !== lastSceneIdx) {
+                        lastSceneIdx = idx;
+                        if (visualBox) visualBox.innerHTML = activeScene.html;
+                        playGentleTone(activeScene.toneFreq);
+                    }
+
+                    sceneButtons.forEach((btn, i) => {
+                        if (i === idx) {
+                            btn.className = "explainer-scene-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white transition-colors";
+                        } else {
+                            btn.className = "explainer-scene-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors";
+                        }
+                    });
+
+                    if (playIcon && playText) {
+                        playIcon.textContent = isPlaying ? "❚❚" : "▶";
+                        playText.textContent = isPlaying ? "პაუზა" : "დაწყება";
+                    }
+                }
+
+                function stopTimer() {
+                    if (timerId !== null) {
+                        window.clearInterval(timerId);
+                        timerId = null;
+                    }
+                }
+
+                function startTimer() {
+                    stopTimer();
+                    timerId = window.setInterval(function () {
+                        if (!isPlaying) return;
+                        elapsed += 1;
+                        if (elapsed >= totalDuration) {
+                            elapsed = totalDuration;
+                            isPlaying = false;
+                            stopTimer();
+                        }
+                        syncPlayerUI();
+                    }, 1000);
+                }
+
+                if (playBtn) {
+                    playBtn.addEventListener("click", function () {
+                        if (elapsed >= totalDuration) {
+                            elapsed = 0;
+                            lastSceneIdx = -1;
+                        }
+                        isPlaying = !isPlaying;
+                        if (isPlaying) {
+                            startTimer();
+                        } else {
+                            stopTimer();
+                        }
+                        syncPlayerUI();
+                    });
+                }
+
+                if (restartBtn) {
+                    restartBtn.addEventListener("click", function () {
+                        elapsed = 0;
+                        lastSceneIdx = -1;
+                        isPlaying = true;
+                        startTimer();
+                        syncPlayerUI();
+                    });
+                }
+
+                if (soundBtn) {
+                    soundBtn.addEventListener("click", function () {
+                        soundEnabled = !soundEnabled;
+                        if (soundIcon) soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+                        if (soundText) soundText.textContent = soundEnabled ? "ხმა ჩართულია" : "ხმა გამორთულია";
+                        if (soundEnabled) {
+                            playGentleTone(523.25);
+                        }
+                    });
+                }
+
+                sceneButtons.forEach((btn) => {
+                    btn.addEventListener("click", function () {
+                        const targetSec = parseInt(btn.getAttribute("data-explainer-seek") || "0", 10);
+                        elapsed = isNaN(targetSec) ? 0 : Math.max(0, Math.min(totalDuration - 1, targetSec));
+                        lastSceneIdx = -1;
+                        syncPlayerUI();
+                    });
+                });
+
+                if (scrubber) {
+                    scrubber.addEventListener("click", function (e) {
+                        const rect = scrubber.getBoundingClientRect();
+                        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                        elapsed = Math.floor(ratio * totalDuration);
+                        lastSceneIdx = -1;
+                        syncPlayerUI();
+                    });
+                }
+
+                syncPlayerUI();
+            }
+
+            // =========================================================================
+            // 3. პროფესია -> უნივერსიტეტი -> ფაკულტეტი სიმულატორი
+            // =========================================================================
+            function initSimulator() {
+                const gradeSelect = document.getElementById("sim-grade");
+                const profSelect = document.getElementById("sim-profession");
+                const uniSelect = document.getElementById("sim-university");
+                const cadenceSelect = document.getElementById("sim-cadence");
+                const outputBox = document.getElementById("sim-output");
+
+                if (!gradeSelect || !profSelect || !uniSelect || !cadenceSelect || !outputBox) return;
+
+                const profiles = {
+                    ir: {
+                        title: "საერთაშორისო ურთიერთობები",
+                        subjects: [
+                            { name: "ქართული ენა და ლიტერატურა", pct: 48, note: "რედაქტირება და არგუმენტირებული ესე", weak: true },
+                            { name: "ინგლისური ენა", pct: 66, note: "B2 წაკითხულის გააზრება და ლექსიკა", weak: false },
+                            { name: "ისტორია", pct: 76, note: "წყაროების ანალიზი და ქრონოლოგია", weak: false }
+                        ],
+                        weakAlert: "სუსტი თემა: ქართულში პლეონაზმების ამოცნობა და მსჯელობის ლოგიკური ბმა.",
+                        reminderPrefix: "საერთაშორისო ურთიერთობების"
+                    },
+                    business: {
+                        title: "ბიზნესის ადმინისტრირება",
+                        subjects: [
+                            { name: "მათემატიკა", pct: 45, note: "პროცენტები, ფუნქციები და ალბათობა", weak: true },
+                            { name: "ინგლისური ენა", pct: 70, note: "აკადემიური კითხვა და გრამატიკა", weak: false },
+                            { name: "ქართული ენა და ლიტერატურა", pct: 63, note: "ტექსტის გააზრება და სტილი", weak: false }
+                        ],
+                        weakAlert: "სუსტი თემა: მათემატიკაში რთული პროცენტული ამოცანები და ფუნქციის გრაფიკი.",
+                        reminderPrefix: "ბიზნესის"
+                    },
+                    cs: {
+                        title: "კომპიუტერული მეცნიერებები",
+                        subjects: [
+                            { name: "მათემატიკა", pct: 52, note: "ალგებრა, გეომეტრია და კომბინატორიკა", weak: true },
+                            { name: "ინგლისური ენა", pct: 79, note: "ტექნიკური ტერმინოლოგია და კითხვა", weak: false },
+                            { name: "ქართული ენა და ლიტერატურა", pct: 60, note: "ტექსტის რედაქტირება", weak: false }
+                        ],
+                        weakAlert: "სუსტი თემა: მათემატიკაში განტოლებების სისტემები და გეომეტრიული მსჯელობა.",
+                        reminderPrefix: "კომპიუტერული მეცნიერებების"
+                    },
+                    law: {
+                        title: "სამართალი",
+                        subjects: [
+                            { name: "ქართული ენა და ლიტერატურა", pct: 54, note: "არგუმენტაცია და ზუსტი ფორმულირება", weak: true },
+                            { name: "ინგლისური ენა", pct: 68, note: "B2 ტექსტების ანალიზი", weak: false },
+                            { name: "ისტორია", pct: 62, note: "სახელმწიფო და სამართლებრივი წყაროები", weak: false }
+                        ],
+                        weakAlert: "სუსტი თემა: ქართულში თეზისისა და არგუმენტის გამიჯვნა ტექსტში.",
+                        reminderPrefix: "სამართლის"
+                    },
+                    undecided: {
+                        title: "ჯერ არ ამირჩევია / ვეძებ (AI საბაზისო დიაგნოსტიკა)",
+                        subjects: [
+                            { name: "ქართული ენა (სავალდებულო)", pct: 58, note: "უნივერსალური საგამოცდო საფუძველი", weak: true },
+                            { name: "ინგლისური ენა (სავალდებულო)", pct: 67, note: "B1-B2 დონის შეფასება", weak: false },
+                            { name: "ისტორია vs მათემატიკა", pct: 55, note: "ძლიერი მხარის განსაზღვრა", weak: true }
+                        ],
+                        weakAlert: "მიმართულების შერჩევის ეტაპი: შევადაროთ შენი შედეგები ისტორიასა და მათემატიკაში.",
+                        reminderPrefix: "პროფესიის კომპასის"
+                    }
+                };
+
+                function renderSim() {
+                    const grade = gradeSelect.value;
+                    const profKey = profSelect.value;
+                    const uniName = uniSelect.value;
+                    const cadence = cadenceSelect.value;
+                    const data = profiles[profKey] || profiles.ir;
+
+                    const cardsHtml = data.subjects.map((sub) => {
+                        const barColor = sub.weak ? "bg-rose-500" : sub.pct >= 72 ? "bg-emerald-500" : "bg-amber-500";
+                        const labelColor = sub.weak ? "text-rose-600" : sub.pct >= 72 ? "text-emerald-600" : "text-amber-600";
+                        return `
+                            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="font-bold text-sm text-slate-900">${sub.name}</span>
+                                    <span class="text-xs font-extrabold ${labelColor}">${sub.pct}%</span>
+                                </div>
+                                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-2">
+                                    <div class="h-full ${barColor} rounded-full" style="width: ${sub.pct}%"></div>
+                                </div>
+                                <p class="text-xs text-slate-600">${sub.note}</p>
+                            </div>
+                        `;
+                    }).join("");
+
+                    outputBox.innerHTML = `
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-brand-600">მე-${grade} კლასი • ${uniName}</p>
+                                <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">${data.title}</h3>
+                            </div>
+                            <span class="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-brand-700 border border-brand-100">
+                                გრაფიკი: ${cadence}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                            ${cardsHtml}
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div class="bg-rose-50 border border-rose-200/80 rounded-2xl p-4 text-xs sm:text-sm text-rose-950">
+                                <span class="font-extrabold">სუსტი თემის სიგნალი:</span> ${data.weakAlert}
+                            </div>
+                            <div class="bg-slate-900 text-white rounded-2xl p-4 text-xs sm:text-sm">
+                                <span class="font-extrabold text-emerald-300">შეხსენების ნიმუში (${cadence}):</span>
+                                „დროა ${data.reminderPrefix} მოკლე NAEC სავარჯიშოსთვის. მზად ხარ 5 წუთიანი ბლოკისთვის?“
+                            </div>
+                        </div>
+                    `;
+                }
+
+                [gradeSelect, profSelect, uniSelect, cadenceSelect].forEach((el) => {
+                    el.addEventListener("change", renderSim);
+                });
+
+                renderSim();
+            }
+
+            // =========================================================================
+            // 4. NAEC 6-კითხვიანი ღრმა სადიაგნოსტიკო ტესტი
+            // =========================================================================
+            function initDeepDiagnosticTest() {
+                const commonSixQuestions = [
+                    {
+                        subject: "ქართული",
+                        topic: "წაკითხულის გააზრება • არგუმენტირებული მსჯელობა",
+                        passage: "„საგამოცდო მზადებისას მოსწავლე ხშირად მხოლოდ პასუხების რაოდენობას ითვლის, თუმცა რეალური წინსვლა მაშინ იწყება, როდესაც აანალიზებს, რატომ ჩათვალა მცდარი ვარიანტი დამაჯერებლად.“",
+                        question: "რა დასკვნის გამოტანა შეიძლება მოცემული ფრაგმენტიდან NAEC-ის ლოგიკით?",
+                        options: [
+                            "შეცდომის მიზეზის გააზრება უფრო ღირებულია სწავლისთვის, ვიდრე მხოლოდ დავალებების რაოდენობის დაგროვება.",
+                            "ტესტების სწრაფი შესრულება სრულად ცვლის შეცდომების განხილვას.",
+                            "მცდარი ვარიანტის არჩევა ყოველთვის ცოდნის სრულ არარსებობას ნიშნავს.",
+                            "ანალიზი საჭიროა მხოლოდ გამოცდის წინა დღეს."
+                        ],
+                        correctIndex: 0,
+                        explanation: "ტექსტი პირდაპირ უპირისპირებს მექანიკურ რაოდენობას და შეცდომის მიზეზის ანალიზს, რაც რეალურ წინსვლას ქმნის."
+                    },
+                    {
+                        subject: "ქართული",
+                        topic: "ტექსტის რედაქტირება • სტილისტიკა და პლეონაზმი",
+                        passage: "რედაქტირების ბლოკი: შეამოწმე წინადადებები სტილისტური სიზუსტისა და ზედმეტი სიტყვების თვალსაზრისით.",
+                        question: "რომელ წინადადებაშია დაშვებული სტილისტური შეცდომა (პლეონაზმი / არაზუსტი გამოყენება)?",
+                        options: [
+                            "კომისიამ განიხილა წარმოდგენილი პროექტი და დასკვნა გამოაქვეყნა.",
+                            "ავტორმა თავისი საკუთარი ავტობიოგრაფიული ჩანაწერები გაასაჯაროვა.",
+                            "მონაწილეებმა ტექსტში არსებული ძირითადი არგუმენტები გამოყვეს.",
+                            "სხდომა დაიგეგმა მომდევნო კვირისთვის."
+                        ],
+                        correctIndex: 1,
+                        explanation: "„საკუთარი ავტობიოგრაფიული“ ზედმეტად ამძიმებს წინადადებას — ავტობიოგრაფია თავისთავად საკუთარ ცხოვრებაზეა."
+                    },
+                    {
+                        subject: "ინგლისური",
+                        topic: "Reading & Inference (NAEC B2)",
+                        passage: "“While digital flashcards help memorize definitions quickly, lasting comprehension requires connecting new concepts to existing knowledge and testing them in varied contexts.”",
+                        question: "What does the excerpt imply about effective study habits?",
+                        options: [
+                            "Flashcards are ineffective for all types of learning.",
+                            "Memorizing isolated definitions alone is less durable than applying concepts across contexts.",
+                            "Students should avoid reviewing previously learned material.",
+                            "Context matters only in foreign language exams."
+                        ],
+                        correctIndex: 1,
+                        explanation: "The passage notes that quick memorization is useful, yet lasting understanding comes from linking ideas to prior knowledge and applying them in different contexts."
+                    },
+                    {
+                        subject: "ინგლისური",
+                        topic: "Vocabulary & Syntax Precision (NAEC B2)",
+                        passage: "“The committee decided to ______ the policy until additional data on student outcomes became available.”",
+                        question: "Which verb fits both grammatically and semantically in this academic sentence?",
+                        options: [
+                            "defer",
+                            "inflate",
+                            "provoke",
+                            "fabricate"
+                        ],
+                        correctIndex: 0,
+                        explanation: "„Defer“ means to postpone or put off until a later time, which fits waiting for additional data."
+                    }
+                ];
+
+                const trackTailQuestions = {
+                    humanities: [
+                        {
+                            subject: "ისტორია",
+                            topic: "ისტორიული წყაროს ანალიზი • მიზეზშედეგობრივი კავშირი",
+                            passage: "წყარო: „მმართველმა შეცვალა გადასახადების აკრეფის წესი და ადგილობრივ მოხელეებს დაავალა შემოსავლების მკაცრი აღრიცხვა, რათა ცენტრალური ხაზინა გაძლიერებულიყო.“",
+                            question: "რა ძირითად მიზანს ემსახურება წყაროში აღწერილი რეფორმა?",
+                            options: [
+                                "ცენტრალური ხელისუფლების ფინანსური ბაზის განმტკიცებას",
+                                "საგარეო ვაჭრობის სრულ აკრძალვას",
+                                "სამხედრო სამსახურის გაუქმებას",
+                                "ადგილობრივი აღრიცხვის სისტემის მოშლას"
+                            ],
+                            correctIndex: 0,
+                            explanation: "წყარო პირდაპირ მიუთითებს, რომ ცვლილებების მიზანი ცენტრალური ხაზინის გაძლიერება იყო."
+                        },
+                        {
+                            subject: "ისტორია",
+                            topic: "საერთაშორისო ურთიერთობების ისტორია • დიპლომატია",
+                            passage: "ანალიტიკური ამონარიდი: „ხანგრძლივი კონფლიქტის შემდეგ სახელმწიფოები ხშირად აფორმებენ ხელშეკრულებებს, რომლებიც საზღვრებისა და უსაფრთხოების გარანტიების წესებს ადგენს.“",
+                            question: "რატომ არის მნიშვნელოვანი ასეთი შეთანხმებების გაანალიზება საერთაშორისო ურთიერთობებში?",
+                            options: [
+                                "ისინი აჩვენებენ, თუ როგორ ცდილობენ აქტორები სტაბილურობისა და პროგნოზირებადობის დამყარებას",
+                                "ისინი ნიშნავს, რომ კონფლიქტის მიზეზები ყოველთვის სრულად ქრება",
+                                "ისინი მხოლოდ ეკონომიკურ ტარიფებს ეხება",
+                                "ისინი გამორიცხავს შემდგომ დიპლომატიურ მოლაპარაკებებს"
+                            ],
+                            correctIndex: 1,
+                            explanation: "საერთაშორისო შეთანხმებები ასახავს სტაბილურობის, უსაფრთხოებისა და ურთიერთქმედების წესების ჩამოყალიბებას."
+                        }
+                    ],
+                    stem: [
+                        {
+                            subject: "მათემატიკა",
+                            topic: "ფუნქცია და პროცენტული ცვლილება (2-საფეხურიანი ამოცანა)",
+                            passage: "საქონლის ფასი თავდაპირველად გაიზარდა 20%-ით, შემდეგ კი ახალი ფასი შემცირდა 20%-ით.",
+                            question: "როგორია საბოლოო ფასი საწყის ფასთან (P) შედარებით?",
+                            options: [
+                                "0.96P (4%-ით ნაკლებია საწყისზე)",
+                                "P (უცვლელია)",
+                                "1.04P (4%-ით მეტია საწყისზე)",
+                                "0.80P (20%-ით ნაკლებია საწყისზე)"
+                            ],
+                            correctIndex: 0,
+                            explanation: "1.20 × 0.80 = 0.96. პროცენტული ცვლილება ითვლება მიმდინარე მნიშვნელობიდან, ამიტომ 20%-იანი კლება 1.20P-დან უდრის 0.24P-ს, რჩება 0.96P."
+                        },
+                        {
+                            subject: "მათემატიკა",
+                            topic: "ალგებრა და ლოგიკური მსჯელობა",
+                            passage: "თუ 3x + 2y = 24 და x დადებითი მთელი რიცხვია, ხოლო y = 3, იპოვეთ x-ის მნიშვნელობა.",
+                            question: "რას უდრის x მოცემული პირობისას?",
+                            options: [
+                                "6",
+                                "4",
+                                "8",
+                                "5"
+                            ],
+                            correctIndex: 0,
+                            explanation: "ჩავსვათ y = 3: 3x + 2(3) = 24 ⇒ 3x + 6 = 24 ⇒ 3x = 18 ⇒ x = 6."
+                        }
+                    ]
+                };
+
+                const setupView = document.getElementById("test-setup-view");
+                const playView = document.getElementById("test-play-view");
+                const resultView = document.getElementById("test-result-view");
+                const startBtn = document.getElementById("test-start-btn");
+
+                const subjectPill = document.getElementById("test-subject-pill");
+                const counterLabel = document.getElementById("test-counter-label");
+                const pillsBox = document.getElementById("test-question-pills");
+                const progressBar = document.getElementById("test-progress-bar");
+                const topicLabel = document.getElementById("test-topic-label");
+                const passageBox = document.getElementById("test-passage-box");
+                const questionTitle = document.getElementById("test-question-title");
+                const optionsList = document.getElementById("test-options-list");
+                const prevBtn = document.getElementById("test-prev-btn");
+                const nextBtn = document.getElementById("test-next-btn");
+
+                if (!setupView || !playView || !resultView || !startBtn) return;
+
+                let currentQuestions = [];
+                let currentIdx = 0;
+                let selectedAnswers = [];
+
+                function renderQuestionStep() {
+                    const q = currentQuestions[currentIdx];
+                    const total = currentQuestions.length;
+
+                    if (subjectPill) subjectPill.textContent = q.subject;
+                    if (counterLabel) counterLabel.textContent = `კითხვა ${currentIdx + 1} / ${total}`;
+                    if (progressBar) progressBar.style.width = `${((currentIdx + 1) / total) * 100}%`;
+                    if (topicLabel) topicLabel.textContent = q.topic;
+
+                    if (passageBox) {
+                        if (q.passage) {
+                            passageBox.textContent = q.passage;
+                            passageBox.classList.remove("hidden");
+                        } else {
+                            passageBox.classList.add("hidden");
+                        }
+                    }
+
+                    if (questionTitle) questionTitle.textContent = q.question;
+
+                    if (pillsBox) {
+                        pillsBox.innerHTML = currentQuestions.map((_, i) => {
+                            const answered = selectedAnswers[i] !== null;
+                            const active = i === currentIdx;
+                            let cls = "w-8 h-8 rounded-lg text-xs font-extrabold transition-colors ";
+                            if (active) {
+                                cls += "bg-brand-600 text-white ring-2 ring-brand-300";
+                            } else if (answered) {
+                                cls += "bg-emerald-100 text-emerald-800 border border-emerald-300";
+                            } else {
+                                cls += "bg-slate-100 text-slate-600 hover:bg-slate-200";
+                            }
+                            return `<button type="button" data-jump-q="${i}" class="${cls}">${i + 1}</button>`;
+                        }).join("");
+
+                        pillsBox.querySelectorAll("[data-jump-q]").forEach((pillBtn) => {
+                            pillBtn.addEventListener("click", function () {
+                                const target = parseInt(pillBtn.getAttribute("data-jump-q") || "0", 10);
+                                if (!isNaN(target) && target >= 0 && target < total) {
+                                    currentIdx = target;
+                                    renderQuestionStep();
+                                }
+                            });
+                        });
+                    }
+
+                    if (optionsList) {
+                        const letters = ["ა", "ბ", "გ", "დ"];
+                        optionsList.innerHTML = "";
+                        q.options.forEach((opt, optIdx) => {
+                            const isPicked = selectedAnswers[currentIdx] === optIdx;
+                            const btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.className = isPicked
+                                ? "w-full text-left p-4 rounded-2xl border-2 border-brand-600 bg-brand-50/80 text-slate-900 font-bold flex items-center gap-3.5 transition-all"
+                                : "w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-brand-300 bg-white text-slate-800 font-medium flex items-center gap-3.5 transition-all";
+                            btn.innerHTML = `
+                                <span class="w-8 h-8 rounded-xl text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                                    isPicked ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-700"
+                                }">${letters[optIdx]}</span>
+                                <span class="text-xs sm:text-sm md:text-base leading-snug">${opt}</span>
+                            `;
+                            btn.addEventListener("click", function () {
+                                selectedAnswers[currentIdx] = optIdx;
+                                renderQuestionStep();
+                            });
+                            optionsList.appendChild(btn);
+                        });
+                    }
+
+                    if (prevBtn) prevBtn.disabled = currentIdx === 0;
+                    if (nextBtn) {
+                        nextBtn.disabled = selectedAnswers[currentIdx] === null;
+                        nextBtn.textContent = currentIdx === total - 1 ? "შედეგის ნახვა ✓" : "შემდეგი →";
+                    }
+                }
+
+                function showTestSummary() {
+                    playView.classList.add("hidden");
+                    resultView.classList.remove("hidden");
+
+                    const perSubject = {};
+                    let totalCorrect = 0;
+                    const wrongItems = [];
+
+                    currentQuestions.forEach((q, idx) => {
+                        if (!perSubject[q.subject]) {
+                            perSubject[q.subject] = { correct: 0, total: 0, weakTopics: [] };
+                        }
+                        perSubject[q.subject].total += 1;
+
+                        if (selectedAnswers[idx] === q.correctIndex) {
+                            perSubject[q.subject].correct += 1;
+                            totalCorrect += 1;
+                        } else {
+                            perSubject[q.subject].weakTopics.push(q.topic);
+                            wrongItems.push({
+                                subject: q.subject,
+                                topic: q.topic,
+                                question: q.question,
+                                chosen: q.options[selectedAnswers[idx]],
+                                right: q.options[q.correctIndex],
+                                reason: q.explanation
+                            });
+                        }
+                    });
+
+                    const overallPct = Math.round((totalCorrect / currentQuestions.length) * 100);
+                    const subjectSummaryList = [];
+
+                    const subjectCardsHtml = Object.entries(perSubject).map(([subj, stats]) => {
+                        const pct = Math.round((stats.correct / stats.total) * 100);
+                        subjectSummaryList.push(`${subj}: ${pct}%`);
+                        const color = pct < 50 ? "bg-rose-500" : pct < 80 ? "bg-amber-500" : "bg-emerald-500";
+                        const weakText = stats.weakTopics.length > 0
+                            ? `<p class="text-xs text-rose-700 font-semibold mt-2">სუსტი თემა: ${stats.weakTopics.join(", ")}</p>`
+                            : `<p class="text-xs text-emerald-700 font-semibold mt-2">ყველა კითხვა სწორია</p>`;
+
+                        return `
+                            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="font-bold text-sm text-slate-900">${subj}</span>
+                                    <span class="text-xs font-extrabold text-slate-700">${pct}% (${stats.correct}/${stats.total})</span>
+                                </div>
+                                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                                    <div class="h-full ${color} rounded-full" style="width: ${pct}%"></div>
+                                </div>
+                                ${weakText}
+                            </div>
+                        `;
+                    }).join("");
+
+                    const mistakesHtml = wrongItems.length > 0
+                        ? `
+                            <div class="mt-6 space-y-3">
+                                <h4 class="text-sm sm:text-base font-extrabold text-slate-900">შეცდომების დეტალური განმარტება (${wrongItems.length})</h4>
+                                ${wrongItems.map((item) => `
+                                    <div class="bg-rose-50/60 border border-rose-200 rounded-2xl p-4 text-xs sm:text-sm">
+                                        <p class="font-bold text-slate-900 mb-1">${item.subject} • <span class="text-rose-700">${item.topic}</span></p>
+                                        <p class="text-slate-800 mb-2">${item.question}</p>
+                                        <p class="text-rose-700">თქვენი პასუხი: <strong>${item.chosen || "არ არის მონიშნული"}</strong></p>
+                                        <p class="text-emerald-700 mb-2">სწორი პასუხი: <strong>${item.right}</strong></p>
+                                        <p class="text-slate-700 bg-white rounded-xl p-3 border border-rose-100"><strong>ახსნა:</strong> ${item.reason}</p>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        `
+                        : `
+                            <div class="mt-6 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs sm:text-sm font-bold text-emerald-900">
+                                6-ვე კითხვას უშეცდომოდ უპასუხე! შეგიძლია გადახვიდე NAEC-ის არქივის დავალებებზე.
+                            </div>
+                        `;
+
+                    const formattedScore = `${overallPct}% (${subjectSummaryList.join(", ")})`;
+
+                    resultView.innerHTML = `
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+                            <div>
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">დიაგნოსტიკის შედეგი</span>
+                                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">ჯამური შედეგი: <span class="text-brand-600">${overallPct}%</span></h3>
+                            </div>
+                            <button id="test-retry-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition-colors">
+                                ↻ თავიდან გავლა
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            ${subjectCardsHtml}
+                        </div>
+
+                        ${mistakesHtml}
+
+                        <div class="mt-7 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <p class="text-xs sm:text-sm text-slate-600 font-medium">
+                                მიამაგრე ეს შედეგი სარეგისტრაციო ფორმას, რომ სასწავლო შეჯამებაში ჩაიწეროს.
+                            </p>
+                            <button id="test-attach-btn" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition-colors shrink-0">
+                                მიამაგრე ფორმას ↓
+                            </button>
+                        </div>
+                    `;
+
+                    const retryBtn = document.getElementById("test-retry-btn");
+                    if (retryBtn) {
+                        retryBtn.addEventListener("click", function () {
+                            resultView.classList.add("hidden");
+                            setupView.classList.remove("hidden");
+                        });
+                    }
+
+                    const attachBtn = document.getElementById("test-attach-btn");
+                    if (attachBtn) {
+                        attachBtn.addEventListener("click", function () {
+                            window.UniPathState.attachedScore = formattedScore;
+                            const badge = document.getElementById("reg-attached-badge");
+                            const badgeText = document.getElementById("reg-attached-text");
+                            if (badge && badgeText) {
+                                badgeText.textContent = formattedScore;
+                                badge.classList.remove("hidden");
+                            }
+                            const regSection = document.getElementById("register");
+                            if (regSection) {
+                                regSection.scrollIntoView({ behavior: "smooth" });
+                            }
+                        });
+                    }
+                }
+
+                startBtn.addEventListener("click", function () {
+                    const checkedTrack = document.querySelector('input[name="naec-track"]:checked');
+                    const trackKey = checkedTrack && checkedTrack.value === "stem" ? "stem" : "humanities";
+                    currentQuestions = [...commonSixQuestions, ...trackTailQuestions[trackKey]];
+                    currentIdx = 0;
+                    selectedAnswers = new Array(currentQuestions.length).fill(null);
+
+                    setupView.classList.add("hidden");
+                    resultView.classList.add("hidden");
+                    playView.classList.remove("hidden");
+                    renderQuestionStep();
+                });
+
+                if (prevBtn) {
+                    prevBtn.addEventListener("click", function () {
+                        if (currentIdx > 0) {
+                            currentIdx -= 1;
+                            renderQuestionStep();
+                        }
+                    });
+                }
+
+                if (nextBtn) {
+                    nextBtn.addEventListener("click", function () {
+                        if (selectedAnswers[currentIdx] === null) return;
+                        if (currentIdx < currentQuestions.length - 1) {
+                            currentIdx += 1;
+                            renderQuestionStep();
+                        } else {
+                            showTestSummary();
+                        }
+                    });
+                }
+            }
+
+            // =========================================================================
+            // 5. NAEC არქივი და ინტერაქტიული მოდალი
+            // =========================================================================
+            function initNaecArchive() {
+                const tasks = [
+                    {
+                        id: "geo-2025-1",
+                        subject: "ქართული",
+                        year: "NAEC 2025 • I ვარიანტი",
+                        title: "ტექსტის რედაქტირება — ბარბარიზმებისა და კალკების ჩანაცვლება",
+                        prompt: "რომელი ფორმა არის გამართული სალიტერატურო ქართულისთვის მოცემულ კონტექსტში: „გუნდმა წარმატებით დაძლია გამოწვევა და სასურველ შედეგს მიაღწია“?",
+                        options: [
+                            "წინადადება სწორია და ზედმეტი კალკი არ შეიცავს",
+                            "„გამოწვევა“ უნდა შეიცვალოს „ჩელენჯით“",
+                            "„სასურველ შედეგს“ უნდა შეიცვალოს „სასურველი შედეგისკენ“",
+                            "„დაძლია“ უნდა შეიცვალოს „გადალახა და გადალახა“-თი"
+                        ],
+                        correctIndex: 0,
+                        explanation: "„გამოწვევის დაძლევა“ და „სასურველ შედეგს მიაღწია“ გამართული ქართული კონსტრუქციებია."
+                    },
+                    {
+                        id: "eng-2025-1",
+                        subject: "ინგლისური",
+                        year: "NAEC 2025 • II ვარიანტი",
+                        title: "B2 Reading & Grammar — Contrastive Connectors",
+                        prompt: "Choose the correct completion: “______ the curriculum was updated last year, several schools still rely on older practice booklets.”",
+                        options: [
+                            "Although",
+                            "Despite of",
+                            "Unless",
+                            "Whereas"
+                        ],
+                        correctIndex: 0,
+                        explanation: "„Although“ introduces a contrast clause with a subject and verb (“the curriculum was updated”)."
+                    },
+                    {
+                        id: "hist-2024-2",
+                        subject: "ისტორია",
+                        year: "NAEC 2024 • I ვარიანტი",
+                        title: "წყაროს ანალიზი — დიპლომატიური მოლაპარაკებების ლოგიკა",
+                        prompt: "როდესაც ისტორიული წყარო აღწერს ორ მხარეს შორის დადებულ ხელშეკრულებას კონფლიქტის შემდეგ, პირველ რიგში რას უნდა მივაქციოთ ყურადღება?",
+                        options: [
+                            "თითოეული მხარის მიერ დათმობილ პოზიციებსა და მიღებულ გარანტიებს",
+                            "მხოლოდ მოვლენის თარიღის ციფრულ ჩანაწერს",
+                            "იმას, რომ დოკუმენტში არსებული ყველა მტკიცებულება უპირობოდ სრულდებოდა",
+                            "მხოლოდ ტექსტის სიგრძეს"
+                        ],
+                        correctIndex: 0,
+                        explanation: "საგამოცდო წყაროს ანალიზში მთავარია მხარეების ინტერესები, კომპრომისები და შეთანხმებული პირობები."
+                    },
+                    {
+                        id: "math-2025-1",
+                        subject: "მათემატიკა",
+                        year: "NAEC 2025 • I ვარიანტი",
+                        title: "ალგებრა და განტოლებები — წრფივი და კვადრატული ბმა",
+                        prompt: "იპოვეთ x-ის დადებითი მნიშვნელობა, თუ x² - 9 = 16.",
+                        options: [
+                            "5",
+                            "4",
+                            "7",
+                            "25"
+                        ],
+                        correctIndex: 0,
+                        explanation: "x² = 16 + 9 = 25. რადგან ვეძებთ დადებით მნიშვნელობას, x = 5."
+                    },
+                    {
+                        id: "geo-2024-3",
+                        subject: "ქართული",
+                        year: "NAEC 2024 • III ვარიანტი",
+                        title: "წაკითხულის გააზრება — მთავარი იდეის გამოყოფა",
+                        prompt: "რას ნიშნავს ტექსტის მთავარი იდეის განსაზღვრა NAEC-ის წაკითხულის გააზრების დავალებაში?",
+                        options: [
+                            "ავტორის საკვანძო სათქმელისა და განზოგადების ფორმულირებას ცალკეული დეტალების გარეშე",
+                            "პირველი წინადადების სიტყვასიტყვით გადაწერას",
+                            "ყველაზე რთული ტერმინების ჩამონათვალის შედგენას",
+                            "საკუთარი მოსაზრების ჩანაცვლებას ტექსტის ნაცვლად"
+                        ],
+                        correctIndex: 0,
+                        explanation: "მთავარი იდეა აერთიანებს ტექსტის ძირითად აზრს და არა მხოლოდ ერთ კერძო მაგალითს."
+                    },
+                    {
+                        id: "math-2024-2",
+                        subject: "მათემატიკა",
+                        year: "NAEC 2024 • II ვარიანტი",
+                        title: "გეომეტრია — მართკუთხა სამკუთხედის პერიმეტრი",
+                        prompt: "მართკუთხა სამკუთხედის კათეტებია 6 სმ და 8 სმ. რას უდრის მისი ჰიპოტენუზა?",
+                        options: [
+                            "10 სმ",
+                            "14 სმ",
+                            "12 სმ",
+                            "7 სმ"
+                        ],
+                        correctIndex: 0,
+                        explanation: "პითაგორას თეორემით: √(6² + 8²) = √(36 + 64) = √100 = 10 სმ."
+                    }
+                ];
+
+                const grid = document.getElementById("archive-cards-grid");
+                const filterBtns = document.querySelectorAll(".archive-filter-btn");
+                const modal = document.getElementById("archive-modal");
+                const modalMeta = document.getElementById("modal-task-meta");
+                const modalTitle = document.getElementById("modal-task-title");
+                const modalPrompt = document.getElementById("modal-task-prompt");
+                const modalOptions = document.getElementById("modal-task-options");
+                const modalExplanation = document.getElementById("modal-task-explanation");
+                const modalCloseBtn = document.getElementById("modal-close-btn");
+                const modalDoneBtn = document.getElementById("modal-done-btn");
+
+                if (!grid || !modal) return;
+
+                function openTaskModal(task) {
+                    if (modalMeta) modalMeta.textContent = `${task.year} • ${task.subject}`;
+                    if (modalTitle) modalTitle.textContent = task.title;
+                    if (modalPrompt) modalPrompt.textContent = task.prompt;
+                    if (modalExplanation) {
+                        modalExplanation.classList.add("hidden");
+                        modalExplanation.innerHTML = "";
+                    }
+
+                    if (modalOptions) {
+                        modalOptions.innerHTML = "";
+                        task.options.forEach((opt, idx) => {
+                            const btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.className = "w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-500 text-xs sm:text-sm font-semibold text-slate-800 transition-colors";
+                            btn.textContent = opt;
+                            btn.addEventListener("click", function () {
+                                modalOptions.querySelectorAll("button").forEach((b) => {
+                                    b.className = "w-full text-left p-3.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600";
+                                });
+                                const isRight = idx === task.correctIndex;
+                                btn.className = isRight
+                                    ? "w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-extrabold text-emerald-950"
+                                    : "w-full text-left p-3.5 rounded-xl border-2 border-rose-400 bg-rose-50 text-xs sm:text-sm font-extrabold text-rose-950";
+
+                                if (modalExplanation) {
+                                    modalExplanation.innerHTML = `
+                                        <p class="font-extrabold mb-1">${isRight ? "✓ სწორი პასუხია!" : "✗ არასწორი ვარიანტია"}</p>
+                                        <p>${task.explanation}</p>
+                                    `;
+                                    modalExplanation.classList.remove("hidden");
+                                }
+                            });
+                            modalOptions.appendChild(btn);
+                        });
+                    }
+
+                    modal.classList.remove("hidden");
+                    modal.classList.add("flex");
+                }
+
+                function closeTaskModal() {
+                    modal.classList.add("hidden");
+                    modal.classList.remove("flex");
+                }
+
+                if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeTaskModal);
+                if (modalDoneBtn) modalDoneBtn.addEventListener("click", closeTaskModal);
+                modal.addEventListener("click", function (e) {
+                    if (e.target === modal) closeTaskModal();
+                });
+
+                function renderArchiveCards(filterSubject) {
+                    const list = filterSubject === "all"
+                        ? tasks
+                        : tasks.filter((t) => t.subject === filterSubject);
+
+                    grid.innerHTML = list.map((task) => `
+                        <article class="bg-slate-50 rounded-3xl p-6 border border-slate-200/80 hover:border-brand-300 hover:shadow-md transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-brand-100 text-brand-700">${task.subject}</span>
+                                    <span class="text-xs font-semibold text-slate-500">${task.year}</span>
+                                </div>
+                                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mb-2.5">${task.title}</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5">${task.prompt}</p>
+                            </div>
+                            <button type="button" data-open-task="${task.id}" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-brand-600 text-white text-xs sm:text-sm font-bold transition-colors">
+                                სწრაფი ვარჯიში და ახსნა
+                            </button>
+                        </article>
+                    `).join("");
+
+                    grid.querySelectorAll("[data-open-task]").forEach((btn) => {
+                        btn.addEventListener("click", function () {
+                            const id = btn.getAttribute("data-open-task");
+                            const found = tasks.find((item) => item.id === id);
+                            if (found) openTaskModal(found);
+                        });
+                    });
+                }
+
+                filterBtns.forEach((btn) => {
+                    btn.addEventListener("click", function () {
+                        const selected = btn.getAttribute("data-archive-filter") || "all";
+                        filterBtns.forEach((b) => {
+                            b.className = "archive-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors";
+                        });
+                        btn.className = "archive-filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white transition-colors";
+                        renderArchiveCards(selected);
+                    });
+                });
+
+                renderArchiveCards("all");
+            }
+
+            // =========================================================================
+            // 6. რეგისტრაციის ფორმა და კოპირება
+            // =========================================================================
+            function initRegistrationForm() {
+                const form = document.getElementById("registration-form");
+                const header = document.getElementById("reg-header");
+                const successCard = document.getElementById("reg-success-card");
+                const successName = document.getElementById("reg-success-name");
+                const summaryOutput = document.getElementById("reg-summary-output");
+                const copyBtn = document.getElementById("reg-copy-btn");
+                const editBtn = document.getElementById("reg-edit-btn");
+                const copyStatus = document.getElementById("reg-copy-status");
+
+                if (!form || !successCard) return;
+
+                form.addEventListener("submit", function (e) {
+                    e.preventDefault();
+
+                    const nameInput = document.getElementById("reg-name");
+                    const gradeInput = document.getElementById("reg-grade");
+                    const trackInput = document.getElementById("reg-track");
+                    const freqInput = document.querySelector('input[name="reg-frequency"]:checked');
+
+                    const name = nameInput ? nameInput.value.trim() : "";
+                    const grade = gradeInput ? gradeInput.value : "მე-11 კლასი";
+                    const track = trackInput && trackInput.value.trim()
+                        ? trackInput.value.trim()
+                        : "ჯერ არ ამირჩევია / ვეძებ";
+                    const frequency = freqInput ? freqInput.value : "ყოველდღე";
+                    const scoreLine = window.UniPathState.attachedScore
+                        ? `\n• NAEC დიაგნოსტიკის შედეგი: ${window.UniPathState.attachedScore}`
+                        : "";
+
+                    const summary = [
+                        "UniPath AI — სასწავლო პროფილი",
+                        `• სახელი: ${name}`,
+                        `• კლასი: ${grade}`,
+                        `• პროფესია / ფაკულტეტი: ${track}`,
+                        `• ვარჯიშის სიხშირე: ${frequency}${scoreLine}`
+                    ].join("\n");
+
+                    if (successName) successName.textContent = name;
+                    if (summaryOutput) summaryOutput.textContent = summary;
+                    if (copyStatus) copyStatus.classList.add("hidden");
+
+                    form.classList.add("hidden");
+                    if (header) header.classList.add("hidden");
+                    successCard.classList.remove("hidden");
+                });
+
+                if (copyBtn) {
+                    copyBtn.addEventListener("click", function () {
+                        const text = summaryOutput ? summaryOutput.textContent || "" : "";
+                        if (!text) return;
+
+                        let copied = false;
+                        const ta = document.createElement("textarea");
+                        ta.value = text;
+                        ta.setAttribute("readonly", "");
+                        ta.style.position = "fixed";
+                        ta.style.opacity = "0";
+                        document.body.appendChild(ta);
+                        ta.select();
+                        try {
+                            copied = document.execCommand("copy");
+                        } catch (_err) {
+                            copied = false;
+                        }
+                        document.body.removeChild(ta);
+
+                        if (copied && copyStatus) {
+                            copyStatus.textContent = "✓ შეჯამება დაკოპირდა!";
+                            copyStatus.classList.remove("hidden");
+                        } else if (copyStatus) {
+                            copyStatus.textContent = "მონიშნე ტექსტი ზემოთ და დააკოპირე.";
+                            copyStatus.classList.remove("hidden");
+                        }
+                    });
+                }
+
+                if (editBtn) {
+                    editBtn.addEventListener("click", function () {
+                        successCard.classList.add("hidden");
+                        form.classList.remove("hidden");
+                        if (header) header.classList.remove("hidden");
+                    });
+                }
+            }
+
+            // საერთო მდგომარეობა
+            window.UniPathState = {
+                attachedScore: ""
+            };
+
+            document.addEventListener("DOMContentLoaded", function () {
+                initHeroCanvas3D();
+                initHeroTilt();
+                initExplainerPlayer();
+                initSimulator();
+                initDeepDiagnosticTest();
+                initNaecArchive();
+                initRegistrationForm();
+            });
+        })();
+    </script>
+</body>
+</html>
